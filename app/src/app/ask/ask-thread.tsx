@@ -13,6 +13,7 @@ import {
   type Citation,
   type Loc,
 } from "@/lib/ask/stream";
+import { citedNumbers } from "@/lib/ask/citations";
 
 // fetch/anchor hrefs aren't basePath-aware (unlike next/link), so spell /vault.
 const ASK_URL = "/vault/api/ask";
@@ -343,18 +344,30 @@ function LoadingCard() {
 }
 
 function AnswerCard({ text, citations, streaming }: { text: string; citations: Citation[]; streaming: boolean }) {
+  // While streaming, show everything retrieved (markers are still arriving).
+  // Once done, show only the sources the answer cites — and say so plainly if
+  // it cites none, since an uncited answer may not come from the materials.
+  const cited = citedNumbers(text, citations.length);
+  const shown = streaming ? citations : citations.filter((c) => cited.has(c.n));
+  const uncited = !streaming && citations.length > 0 && shown.length === 0;
   return (
     <div className="rounded-[14px] rounded-bl-[4px] border border-bd bg-card p-4">
       <p className="whitespace-pre-wrap font-serif text-[14.5px] leading-[1.55] text-tx">
         {text}
         {streaming && <span className="ml-0.5 inline-block h-4 w-[2px] animate-pulse bg-acc align-text-bottom" aria-hidden />}
       </p>
-      {citations.length > 0 && (
+      {uncited && (
+        <p role="note" className="mt-3 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-[13px] text-tx2">
+          <span className="font-semibold text-warn">No sources cited.</span> Treat this answer as
+          unverified — it may not come from your materials.
+        </p>
+      )}
+      {shown.length > 0 && (
         <>
           <hr className="my-3 border-bd2" />
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-mut">Sources</p>
           <div className="flex flex-wrap gap-2">
-            {citations.map((c) => (
+            {shown.map((c) => (
               <CitationChip key={c.n} citation={c} />
             ))}
           </div>
